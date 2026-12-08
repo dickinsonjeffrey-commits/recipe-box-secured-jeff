@@ -7,6 +7,7 @@ from flask import Flask, current_app, g, jsonify, request
 
 from .config import config_by_name
 from .db import get_db, close_db, init_db
+from .extensions import db
 
 
 def issue_token(user):
@@ -76,6 +77,7 @@ def is_owner_or_admin(recipe):
 def create_app(config_name="development"):
     app = Flask(__name__)
     app.config.from_object(config_by_name[config_name])
+    db.init_app(app)
     if not app.config.get("JWT_SECRET"):
         raise RuntimeError(
             "JWT_SECRET is not set. Copy .env.example to .env and put a long random secret in it."
