@@ -14,33 +14,48 @@ class Recipe(db.Model):
 
 
 def get_recipe_by_id(recipe_id):
-    db_conn = get_db()
-    return db_conn.execute(
-        "SELECT * FROM recipes WHERE id = ?",
-        (recipe_id,),
-    ).fetchone()
+    """
+    ORM read: return a single Recipe object or None.
+    """
+    return Recipe.query.get(recipe_id)
 
 
 def list_public_recipes():
-    db_conn = get_db()
-    return db_conn.execute(
-        "SELECT * FROM recipes WHERE is_public = 1 ORDER BY id"
-    ).fetchall()
+    """
+    ORM read: all public recipes ordered by id ASC.
+    """
+    return (
+        Recipe.query
+        .filter_by(is_public=1)
+        .order_by(Recipe.id.asc())
+        .all()
+    )
 
 
 def list_all_recipes():
-    db_conn = get_db()
-    return db_conn.execute(
-        "SELECT * FROM recipes ORDER BY id"
-    ).fetchall()
+    """
+    ORM read: all recipes ordered by id ASC.
+    """
+    return (
+        Recipe.query
+        .order_by(Recipe.id.asc())
+        .all()
+    )
 
 
 def list_recipes_for_user(user_id):
-    db_conn = get_db()
-    return db_conn.execute(
-        "SELECT * FROM recipes WHERE is_public = 1 OR user_id = ? ORDER BY id",
-        (user_id,),
-    ).fetchall()
+    """
+    ORM read: public recipes OR recipes owned by the given user, ordered by id ASC.
+    """
+    return (
+        Recipe.query
+        .filter(
+            (Recipe.is_public == 1) |
+            (Recipe.user_id == user_id)
+        )
+        .order_by(Recipe.id.asc())
+        .all()
+    )
 
 
 def create_recipe_row(title, ingredients, instructions, is_public, user_id):
