@@ -2,3 +2,4 @@ flask
 pyjwt
 python-dotenv
 Flask-Caching==2.5.1
+flask-limiter

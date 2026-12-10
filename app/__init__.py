@@ -5,7 +5,7 @@ import jwt
 from flask import Flask, current_app, g, jsonify, request
 
 from .config import config_by_name
-from .extensions import db, migrate, cache
+from .extensions import db, migrate, cache, limiter
 
 
 def issue_token(user):
@@ -78,6 +78,7 @@ def create_app(config_name="development"):
     db.init_app(app)
     migrate.init_app(app, db)
     cache.init_app(app)
+    limiter.init_app(app)
 
     if not app.config.get("JWT_SECRET"):
         raise RuntimeError(
