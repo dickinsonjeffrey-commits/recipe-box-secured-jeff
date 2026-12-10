@@ -3,6 +3,7 @@ import sqlite3
 from flask import Blueprint, g, jsonify, request
 
 from .. import db, is_owner_or_admin, login_required
+from ..extensions import cache
 from ..models import (
     User,
     Recipe,
@@ -30,6 +31,7 @@ def recipe_to_dict(recipe):
 
 
 @recipes_bp.get("")  # HTTP translation: route definition
+@cache.cached(timeout=60)
 def list_recipes():
     # delegate "who sees what" logic to the service layer
     recipes = list_recipes_for_current_user()
@@ -120,24 +122,7 @@ def update_recipe(recipe_id):
     if not changed:
         return jsonify({"error": "nothing to update"}), 400
 
-    # This is the persistence boundary: make the changes permanent in the database.
+    # This is the persistence (save) step
     db.session.commit()
 
-    return jsonify(recipe_to_dict(recipe))
-
-
-@recipes_bp.delete("/<int:recipe_id>")
-@login_required
-def delete_recipe(recipe_id):
-    recipe = get_recipe_by_id(recipe_id)
-    if recipe is None:
-        return jsonify({"error": "recipe not found"}), 404
-
-    if not is_owner_or_admin(
-        {"user_id": recipe.user_id, "id": recipe.id, "is_public": recipe.is_public}
-    ):
-        return jsonify({"error": "you can only delete your own recipes"}), 403
-
-    db.session.delete(recipe)
-    db.session.commit()
-    return "", 204
+    return jsonify(recipe_to_dict(recipe)), 200

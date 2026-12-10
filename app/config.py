@@ -21,6 +21,10 @@ class Config:
 
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
 
+    # Cache settings
+    CACHE_TYPE = "SimpleCache"
+    CACHE_DEFAULT_TIMEOUT = 60  # seconds
+
 
 class DevelopmentConfig(Config):
     DEBUG = True
