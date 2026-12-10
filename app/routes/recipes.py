@@ -4,6 +4,7 @@ from flask import Blueprint, g, jsonify, request
 
 from .. import db, is_owner_or_admin, login_required
 from ..models import (
+    User,
     Recipe,
     get_recipe_by_id,
     list_public_recipes,
@@ -43,13 +44,7 @@ def get_recipe(recipe_id):
     if not recipe.is_public:  # business rules: handling private recipes
         if g.current_user is None:  # HTTP translation: check auth info from request context
             return jsonify({"error": "authentication required"}), 401
-        if not is_owner_or_admin(
-            {
-                "user_id": recipe.user_id,
-                "id": recipe.id,
-                "is_public": recipe.is_public,
-            }
-        ):
+        if not is_owner_or_admin(recipe):
             return jsonify({"error": "this recipe is private"}), 403
 
     return jsonify(recipe_to_dict(recipe))  # HTTP translation: success JSON response
@@ -67,6 +62,10 @@ def create_recipe():
     instructions = data.get("instructions", "")
     is_public = 1 if data.get("is_public", True) else 0
     user_id = g.current_user["id"]
+
+    owner = User.query.get(user_id)
+    if owner is None:
+        return jsonify({"error": "owner user does not exist"}), 400
 
     # ORM pattern: build a Recipe (record/row) object
     recipe = Recipe(
@@ -120,11 +119,8 @@ def update_recipe(recipe_id):
     if not changed:
         return jsonify({"error": "nothing to update"}), 400
 
-    # This is the persistence boundary: make the changes permanent
-    try:
-        db.session.commit()
-    except sqlite3.IntegrityError:
-        return jsonify({"error": "a recipe with that title already exists"}), 409
+    # This is the persistence boundary: make the changes permanent in the database
+    db.session.commit()
 
     return jsonify(recipe_to_dict(recipe)), 200
 
@@ -136,13 +132,13 @@ def delete_recipe(recipe_id):
     if recipe is None:
         return jsonify({"error": "recipe not found"}), 404
 
+    # is_owner_or_admin still uses a dict here for now; we'll update this later if needed
     if not is_owner_or_admin(
         {"user_id": recipe.user_id, "id": recipe.id, "is_public": recipe.is_public}
     ):
         return jsonify({"error": "you can only delete your own recipes"}), 403
 
-    # ORM delete pattern: mark for deletion, then commit
-    db.session.delete(recipe)   # staged delete (not yet gone from table)
-    db.session.commit()         # this is when the row is actually removed
+    db.session.delete(recipe)
+    db.session.commit()
 
-    return jsonify({"message": "recipe deleted"}), 200
+    return "", 204
