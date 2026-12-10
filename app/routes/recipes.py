@@ -48,6 +48,7 @@ def get_recipe(recipe_id):
         if g.current_user is None:  # HTTP translation: check auth info from request context
             return jsonify({"error": "authentication required"}), 401
         if not is_owner_or_admin(recipe):
+            # if not is_owner_or_admin({"user_id": recipe.user_id, "id": recipe.id, "is_public": recipe.is_public}):
             return jsonify({"error": "this recipe is private"}), 403
 
     return jsonify(recipe_to_dict(recipe))  # HTTP translation: success JSON response
@@ -82,6 +83,8 @@ def create_recipe():
     # ORM session: stage then commit
     db.session.add(recipe)   # staged: not permanent yet
     db.session.commit()      # this is when it actually saves
+
+    cache.clear()  # clear cached GET /recipes so next read is fresh
 
     return jsonify(recipe_to_dict(recipe)), 201
 
@@ -122,7 +125,8 @@ def update_recipe(recipe_id):
     if not changed:
         return jsonify({"error": "nothing to update"}), 400
 
-    # This is the persistence (save) step
     db.session.commit()
+
+    cache.clear()  # clear cached GET /recipes so next read is fresh
 
     return jsonify(recipe_to_dict(recipe)), 200
