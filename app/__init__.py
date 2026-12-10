@@ -5,7 +5,7 @@ import jwt
 from flask import Flask, current_app, g, jsonify, request
 
 from .config import config_by_name
-from .extensions import db
+from .extensions import db, migrate
 
 
 def issue_token(user):
@@ -76,6 +76,8 @@ def create_app(config_name="development"):
     app = Flask(__name__)
     app.config.from_object(config_by_name[config_name])
     db.init_app(app)
+    migrate.init_app(app, db)
+
     if not app.config.get("JWT_SECRET"):
         raise RuntimeError(
             "JWT_SECRET is not set. Copy .env.example to .env and put a long random secret in it."
