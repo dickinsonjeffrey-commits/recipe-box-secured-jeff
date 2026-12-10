@@ -24,6 +24,7 @@ def recipe_to_dict(recipe):
         "ingredients": recipe.ingredients,
         "instructions": recipe.instructions,
         "is_public": bool(recipe.is_public),
+        "servings": recipe.servings,
         "user_id": recipe.user_id,
     }
 
@@ -119,10 +120,10 @@ def update_recipe(recipe_id):
     if not changed:
         return jsonify({"error": "nothing to update"}), 400
 
-    # This is the persistence boundary: make the changes permanent in the database
+    # This is the persistence boundary: make the changes permanent in the database.
     db.session.commit()
 
-    return jsonify(recipe_to_dict(recipe)), 200
+    return jsonify(recipe_to_dict(recipe))
 
 
 @recipes_bp.delete("/<int:recipe_id>")
@@ -132,7 +133,6 @@ def delete_recipe(recipe_id):
     if recipe is None:
         return jsonify({"error": "recipe not found"}), 404
 
-    # is_owner_or_admin still uses a dict here for now; we'll update this later if needed
     if not is_owner_or_admin(
         {"user_id": recipe.user_id, "id": recipe.id, "is_public": recipe.is_public}
     ):
@@ -140,5 +140,4 @@ def delete_recipe(recipe_id):
 
     db.session.delete(recipe)
     db.session.commit()
-
     return "", 204
