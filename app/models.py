@@ -1,5 +1,13 @@
 from .extensions import db
-from .db import get_db
+
+
+class User(db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String, unique=True, nullable=False)
+    password_hash = db.Column(db.String, nullable=False)
+    role = db.Column(db.String, nullable=False, default="user")
 
 
 class Recipe(db.Model):
@@ -56,32 +64,3 @@ def list_recipes_for_user(user_id):
         .order_by(Recipe.id.asc())
         .all()
     )
-
-
-def create_recipe_row(title, ingredients, instructions, is_public, user_id):
-    db_conn = get_db()
-    cur = db_conn.execute(
-        """
-        INSERT INTO recipes (title, ingredients, instructions, is_public, user_id)
-        VALUES (?, ?, ?, ?, ?)
-        """,
-        (title, ingredients, instructions, is_public, user_id),
-    )
-    db_conn.commit()
-    return cur.lastrowid
-
-
-def update_recipe_row(recipe_id, fields, values):
-    db_conn = get_db()
-    set_clause = ", ".join(fields)
-    db_conn.execute(
-        f"UPDATE recipes SET {set_clause} WHERE id = ?",
-        [*values, recipe_id],
-    )
-    db_conn.commit()
-
-
-def delete_recipe_row(recipe_id):
-    db_conn = get_db()
-    db_conn.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
-    db_conn.commit()

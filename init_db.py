@@ -57,7 +57,7 @@ RECIPES = [
     ),
 ]
 
-connection = sqlite3.connect("recipes.db")
+connection = sqlite3.connect("instance/recipes.db")
 connection.execute("PRAGMA foreign_keys = ON")
 connection.executescript(SCHEMA)
 

@@ -1,4 +1,3 @@
-import sqlite3
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
@@ -6,7 +5,6 @@ import jwt
 from flask import Flask, current_app, g, jsonify, request
 
 from .config import config_by_name
-from .db import get_db, close_db, init_db
 from .extensions import db
 
 
@@ -83,8 +81,12 @@ def create_app(config_name="development"):
             "JWT_SECRET is not set. Copy .env.example to .env and put a long random secret in it."
         )
 
-    # initialize database schema (tables) once per app
-    init_db(app)
+    # SQLAlchemy will handle DB connections; we just ensure tables exist via migrations later.
+    # For now, tables are created by init_db.py / existing setup scripts.
+
+    def close_db(exception=None):
+        # Placeholder to keep teardown wiring if needed later
+        pass
 
     app.teardown_appcontext(close_db)
     app.before_request(load_current_user)
